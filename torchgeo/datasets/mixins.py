@@ -38,7 +38,11 @@ class PlottingMixin:
     classes: Sequence[str] = ()
 
     def plot(
-        self, sample: Sample, show_titles: bool = True, suptitle: str | None = None
+        self, 
+        sample: Sample, 
+        show_titles: bool = True, 
+        suptitle: str | None = None,
+        alpha: float | None = None
     ) -> Figure:
         """Plot a sample from the dataset.
 
@@ -46,6 +50,7 @@ class PlottingMixin:
             sample: A sample returned by :meth:`NonGeoDataset.__getitem__`.
             show_titles: Flag indicating whether to show titles above each panel.
             suptitle: Optional string to use as a suptitle.
+            alpha: Optional float to set the transparency of the mask.
 
         Returns:
             A matplotlib Figure with the rendered sample.
@@ -55,6 +60,9 @@ class PlottingMixin:
 
         .. versionadded:: 0.11
         """
+        if alpha is not None and (alpha < 0 or alpha > 1):
+            raise ValueError('alpha must be between 0 and 1')
+
         rgb_indices = []
         for band in self.rgb_bands:
             if band in self.bands:
@@ -69,8 +77,11 @@ class PlottingMixin:
 
         ncols = len(images)
         if 'mask' in sample:
-            ncols += 1
-            if 'prediction' in sample:
+            if alpha is None:
+                ncols += 1
+                if 'prediction' in sample:
+                    ncols += 1
+            elif 'prediction' in sample:
                 ncols += 1
 
         fig, ax = plt.subplots(ncols=ncols, squeeze=False)
@@ -121,17 +132,31 @@ class PlottingMixin:
                     'interpolation': 'none',
                 }
             mask = sample['mask']
-            ax[0, i + 1].imshow(mask, **kwargs)
-            ax[0, i + 1].axis('off')
-            if show_titles:
-                ax[0, i + 1].set_title('Mask')
-
-            if 'prediction' in sample:
-                prediction = sample['prediction']
-                ax[0, i + 2].imshow(prediction, **kwargs)
-                ax[0, i + 2].axis('off')
+            if alpha is None:
+                ax[0, i + 1].imshow(mask, **kwargs)
+                ax[0, i + 1].axis('off')
                 if show_titles:
-                    ax[0, i + 2].set_title('Prediction')
+                    ax[0, i + 1].set_title('Mask')
+
+                if 'prediction' in sample:
+                    prediction = sample['prediction']
+                    ax[0, i + 2].imshow(prediction, **kwargs)
+                    ax[0, i + 2].axis('off')
+                    if show_titles:
+                        ax[0, i + 2].set_title('Prediction')
+            else:
+                ax[0, i].imshow(mask, alpha=alpha, **kwargs)
+                ax[0, i].axis('off')
+                if show_titles:
+                    ax[0, i].set_title('Ground Truth')
+
+                if 'prediction' in sample:
+                    prediction = sample['prediction']
+                    ax[0, i + 1].imshow(images[i])
+                    ax[0, i + 1].imshow(prediction, alpha=alpha, **kwargs)
+                    ax[0, i + 1].axis('off')
+                    if show_titles:
+                        ax[0, i + 1].set_title('Prediction')
 
         if suptitle is not None:
             fig.suptitle(suptitle)
