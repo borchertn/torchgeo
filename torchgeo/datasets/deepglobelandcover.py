@@ -7,10 +7,8 @@ import os
 from collections.abc import Callable
 from typing import Literal
 
-import matplotlib.pyplot as plt
 import numpy as np
 import torch
-from matplotlib.figure import Figure
 from PIL import Image
 from torch import Tensor
 
@@ -20,7 +18,6 @@ from .utils import (
     Path,
     Sample,
     check_integrity,
-    draw_semantic_segmentation_masks,
     extract_archive,
     rgb_to_mask,
 )
